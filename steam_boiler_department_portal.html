@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แผนกบำรุงรักษาหม้อไอน้ำ / TG - Portal</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Prompt for Thai readability -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js for Machine Inspection Status Chart -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        boiler: {
+                            50: '#eef6fc',
+                            100: '#d7ecf8',
+                            500: '#1e40af', /* Deep Industrial Blue matching the sign */
+                            600: '#1d369c',
+                            750: '#0f172a',
+                            900: '#0b1329',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0b1329;
+            background-image:
+                linear-gradient(180deg,
+                    rgba(11, 19, 41, 0.45) 0%,
+                    rgba(11, 19, 41, 0.75) 600px,
+                    rgba(11, 19, 41, 0.95) 100%),
+                url('boiler_team_bg.jpg');
+            background-position: center top;
+            background-size: cover;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+        }
+
+        .bg-industrial-overlay {
+            background: linear-gradient(180deg,
+                    rgba(11, 19, 41, 0.35) 0%,
+                    rgba(15, 23, 42, 0.10) 35%,
+                    rgba(15, 23, 42, 0.18) 65%,
+                    rgba(11, 19, 41, 0.88) 100%),
+                url('boiler_team_bg.jpg') center 55% / cover no-repeat;
+            min-height: 680px;
+        }
+
+        @media (min-width: 1024px) {
+            .bg-industrial-overlay {
+                min-height: 760px;
+            }
+        }
+
+        .sign-plate {
+            background: #1e3a8a;
+            border: 3px solid #93c5fd;
+            box-shadow: 0 10px 25px -5px rgba(30, 58, 138, 0.6), inset 0 2px 4px rgba(255, 255, 255, 0.2);
+        }
+
+        /* Machine Inspection Dashboard Widget Styles */
+        .insp-kpis {
+            display: grid;
+            grid-template-columns: 1.4fr repeat(6, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .insp-kpi {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-left: 5px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 12px 14px;
+            color: #0f172a;
+            box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.22);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+            min-width: 0;
+        }
+
+        .insp-kpi.cover { border-left-color: #4f46e5; }
+        .insp-kpi.normal { border-left-color: #059669; }
+        .insp-kpi.warning { border-left-color: #d97706; }
+        .insp-kpi.critical { border-left-color: #e11d48; }
+        .insp-kpi.fault { border-left-color: #881337; }
+        .insp-kpi.standby { border-left-color: #64748b; }
+        .insp-kpi.stale { border-left-color: #94a3b8; }
+
+        .insp-kpi .n {
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .insp-kpi .t {
+            font-size: 12px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-top: 4px;
+        }
+
+        .insp-kpi .s {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .insp-prog {
+            height: 6px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            overflow: hidden;
+            margin-top: 7px;
+        }
+
+        .insp-prog > i {
+            display: block;
+            height: 100%;
+            background: #4f46e5;
+            border-radius: 999px;
+        }
+
+        @media (max-width: 1120px) {
+            .insp-kpis {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+            .insp-kpi.cover {
+                grid-column: span 2;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .insp-kpis {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 8px;
+            }
+            .insp-kpi {
+                padding: 10px 11px;
+                border-left-width: 4px;
+            }
+            .insp-kpi.cover {
+                grid-column: 1 / -1;
+            }
+            .insp-kpi .n {
+                font-size: 20px;
+            }
+            .insp-kpi .t {
+                font-size: 11px;
+            }
+        }
+
+        .insp-sched-now {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 12px;
+            background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+            border: 1.5px solid #a7f3d0;
+            border-radius: 14px;
+            padding: 11px 16px;
+            color: #0f172a;
+            font-size: 13px;
+            box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.2);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .insp-sched-now .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #059669;
+            display: inline-block;
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.22);
+        }
+
+        .insp-sch-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .insp-sch-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            line-height: 1.3;
+        }
+
+        .insp-sch-chip .st {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .insp-sch-chip .st.ok { background: #059669; }
+        .insp-sch-chip .st.warn { background: #d97706; }
+        .insp-sch-chip .st.crit { background: #e11d48; }
+        .insp-sch-chip .st.stby { background: #64748b; }
+        .insp-sch-chip .st.none { background: #cbd5e1; }
+
+        .insp-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 18px 20px;
+            color: #0f172a;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.25);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .insp-clickable-grid:hover .insp-card,
+        .insp-clickable-grid:hover .insp-sched-now {
+            border-color: rgba(16, 185, 129, 0.75);
+            box-shadow: 0 14px 32px -6px rgba(16, 185, 129, 0.22), 0 8px 16px -6px rgba(15, 23, 42, 0.25);
+        }
+
+        .insp-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .insp-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 11px;
+            border-radius: 999px;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 12px;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+
+        .insp-badge.normal { background: #059669; }
+        .insp-badge.warning { background: #d97706; }
+        .insp-badge.critical { background: #e11d48; }
+        .insp-badge.fault { background: #881337; }
+        .insp-badge.standby { background: #64748b; }
+        .insp-badge.none { background: #cbd5e1; color: #334155; }
+
+        .insp-table-scroll {
+            overflow-x: auto;
+            max-height: 340px;
+            overflow-y: auto;
+        }
+
+        table.insp-rtable {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            color: #0f172a;
+        }
+
+        table.insp-rtable th {
+            position: sticky;
+            top: 0;
+            background: #ffffff;
+            z-index: 1;
+            text-align: left;
+            color: #64748b;
+            font-weight: 600;
+            font-size: 12px;
+            padding: 8px;
+            border-bottom: 1.5px solid #e2e8f0;
+            white-space: nowrap;
+        }
+
+        table.insp-rtable td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: top;
+        }
+
+        table.insp-rtable td.col-when {
+            white-space: nowrap;
+        }
+
+        table.insp-rtable tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .insp-thumbs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .insp-thumbs img {
+            width: 48px;
+            height: 48px;
+            object-fit: cover;
+            border-radius: 8px;
+            background: #e2e8f0;
+            border: 1px solid #e2e8f0;
+        }
+
+        @media (max-width: 720px) {
+            .insp-table-scroll {
+                max-height: none;
+                overflow: visible;
+            }
+
+            table.insp-rtable thead {
+                display: none;
+            }
+
+            table.insp-rtable,
+            table.insp-rtable tbody {
+                display: block;
+            }
+
+            table.insp-rtable tbody {
+                display: grid;
+                gap: 8px;
+            }
+
+            table.insp-rtable tr {
+                display: grid;
+                gap: 4px;
+                padding: 11px 12px;
+                border: 1px solid #e2e8f0;
+                border-radius: 12px;
+                background: #f8fafc;
+            }
+
+            table.insp-rtable td {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 10px;
+                padding: 2px 0;
+                border: 0;
+                font-size: 13px;
+            }
+
+            table.insp-rtable td[data-lbl]::before {
+                content: attr(data-lbl);
+                color: #64748b;
+                font-size: 11.5px;
+                font-weight: 600;
+                flex-shrink: 0;
+                padding-top: 1px;
+            }
+
+            table.insp-rtable td[data-lbl]>div,
+            table.insp-rtable td[data-lbl]>span {
+                text-align: right;
+            }
+
+            table.insp-rtable td.cell-head {
+                order: -1;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 8px;
+                padding-bottom: 6px;
+                margin-bottom: 2px;
+                border-bottom: 1px solid #e2e8f0;
+            }
+
+            table.insp-rtable td.cell-head::before {
+                display: none;
+            }
+
+            table.insp-rtable td.cell-full {
+                display: block;
+            }
+
+            table.insp-rtable td.cell-full::before {
+                display: block;
+                margin-bottom: 2px;
+            }
+
+            table.insp-rtable td.cell-full>div {
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+
+<body class="text-slate-100 font-sans antialiased min-h-screen flex flex-col justify-between relative">
+
+    <!-- Header / Navbar -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-50 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div
+                    class="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg text-2xl font-bold border border-blue-400">
+                    <i class="fa-solid fa-fire-flame-curved"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-white tracking-wide">แผนกบำรุงรักษาหม้อไอน้ำ / TG</h1>
+                    <p class="text-xs text-blue-300 font-light">Steam Boiler & Turbine Generator Maintenance Department
+                    </p>
+                </div>
+            </div>
+
+            <!-- Quick Link / Status indicator -->
+            <div class="hidden md:flex items-center space-x-3">
+                <div
+                    class="flex items-center space-x-2 bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700 text-xs text-slate-300">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>ระบบปฏิบัติการปกติ (Normal Operation)</span>
+                </div>
+                <button onclick="openModal('contactModal')"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm flex items-center space-x-2">
+                    <i class="fa-solid fa-phone-volume"></i>
+                    <span>ติดต่อฉุกเฉิน</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Banner with Sign Inspiration -->
+    <section
+        class="bg-industrial-overlay text-white py-20 px-4 relative overflow-hidden flex flex-col justify-center items-center">
+        <div class="max-w-5xl mx-auto relative z-10 text-center flex flex-col items-center my-auto">
+
+            <!-- Replicated Blue Sign Style from Image -->
+            <div class="sign-plate px-6 sm:px-12 py-5 rounded-lg mb-8 inline-block max-w-full text-center">
+                <h2 class="text-2xl sm:text-4xl lg:text-5xl font-bold text-white tracking-wide font-mono">
+                    แผนกบำรุงรักษาหม้อไอน้ำ/TG
+                </h2>
+                <div class="w-24 h-1 bg-blue-400 mx-auto mt-3 rounded-full"></div>
+            </div>
+
+            <p class="text-base sm:text-lg text-slate-100 max-w-2xl mb-8 font-light drop-shadow">
+                ศูนย์รวมระบบงาน เอกสารคู่มือ และลิงก์เว็บเพจภายในของแผนก
+            </p>
+
+            <!-- Search Bar -->
+            <div class="w-full max-w-2xl relative">
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-lg"></i>
+                </div>
+                <input type="text" id="searchInput" onkeyup="filterCards()"
+                    placeholder="ค้นหาระบบงาน, คู่มือ, หรือลิงก์ภายในแผนก..."
+                    class="w-full pl-12 pr-4 py-4 rounded-xl bg-slate-900/60 backdrop-blur-md border border-white/30 text-white placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-slate-900/80 transition shadow-2xl text-sm sm:text-base">
+                <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                    <span class="text-xs bg-blue-600 text-white px-2.5 py-1 rounded-md font-medium shadow-sm">Ctrl +
+                        K</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Portal Content Grid -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 flex-grow w-full relative z-10">
+
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h3 class="text-xl sm:text-2xl font-bold text-white flex items-center">
+                    <i class="fa-solid fa-cubes text-blue-400 mr-2.5"></i> ระบบงานและลิงก์ด่วน (Quick Portals)
+                </h3>
+                <p class="text-sm text-blue-200/80 mt-1">เลือกหมวดหมู่หรือระบบงานที่ต้องการใช้งาน</p>
+            </div>
+            <div class="hidden sm:flex space-x-2 text-sm">
+                <button onclick="filterCategory('all')"
+                    class="cat-btn px-4 py-2 rounded-xl bg-blue-600 text-white font-medium transition shadow-lg shadow-blue-600/30">ทั้งหมด</button>
+                <button onclick="filterCategory('operation')"
+                    class="cat-btn px-4 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-medium transition border border-slate-700/80 backdrop-blur-md">ปฏิบัติงาน</button>
+                <button onclick="filterCategory('sparepart')"
+                    class="cat-btn px-4 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-medium transition border border-slate-700/80 backdrop-blur-md">พัสดุ/อะไหล่</button>
+            </div>
+        </div>
+
+        <!-- Cards Container -->
+        <div id="portalGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+
+            <!-- Card 1: ระบบแจ้งซ่อม -->
+            <div class="portal-card bg-white/95 backdrop-blur-md rounded-2xl p-6 border border-white/50 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group"
+                data-category="operation" data-keywords="ระบบแจ้งซ่อม แจ้งซ่อม ปัญหา เครื่องจักรเสีย work order">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div
+                            class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl font-bold group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300 shadow-inner">
+                            <i class="fa-solid fa-screwdriver-wrench"></i>
+                        </div>
+                        <span
+                            class="text-xs font-semibold px-2.5 py-1 bg-blue-50 text-blue-700 rounded-full">ยอดนิยม</span>
+                    </div>
+                    <h4 class="text-lg font-bold text-slate-900 mb-2 group-hover:text-blue-600 transition-colors">
+                        ระบบแจ้งซ่อม (CM)</h4>
+                    <p class="text-sm text-slate-500 mb-4 font-light leading-relaxed">แจ้งซ่อมอุปกรณ์ หม้อไอน้ำ กังหัน
+                        TG ติดตามสถานะงานซ่อม และประวัติการบำรุงรักษา</p>
+                </div>
+                <a href="https://boilertg-cm.netlify.app/" target="_blank" rel="noopener noreferrer"
+                    onclick="showNotification('กำลังเปิดระบบแจ้งซ่อม CM...')"
+                    class="w-full mt-2 bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 font-medium py-2.5 px-4 rounded-xl text-sm flex items-center justify-center space-x-2 transition-colors">
+                    <span>เข้าสู่ระบบ</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                </a>
+            </div>
+
+            <!-- Card 2: คู่มือการปฏิบัติงาน (OneDrive) -->
+            <div class="portal-card bg-white/95 backdrop-blur-md rounded-2xl p-6 border border-white/50 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group"
+                data-category="operation"
+                data-keywords="คู่มือ การปฏิบัติงาน SOP มาตรฐาน ความปลอดภัย manual standard onedrive">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div
+                            class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl font-bold group-hover:bg-indigo-600 group-hover:text-white transition-colors duration-300 shadow-inner">
+                            <i class="fa-solid fa-book-bookmark"></i>
+                        </div>
+                        <span class="text-xs font-semibold px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-full">SOP /
+                            OneDrive</span>
+                    </div>
+                    <h4 class="text-lg font-bold text-slate-900 mb-2 group-hover:text-indigo-600 transition-colors">
+                        คู่มือการปฏิบัติงาน (SOP)</h4>
+                    <p class="text-sm text-slate-500 mb-4 font-light leading-relaxed">
+                        รวบรวมคู่มือการเดินเครื่องหม้อไอน้ำ, แผนผังกระบวนการ (P&ID) และระเบียบความปลอดภัยบน OneDrive</p>
+                </div>
+                <!-- 
+                    📌 วางลิงก์โฟลเดอร์ OneDrive / SharePoint ของแผนกที่ href="..." ด้านล่าง 
+                -->
+                <a href="https://mitrphol-my.sharepoint.com/:f:/r/personal/chanaphatb_mitrphol_com/_layouts/15/onedrive.aspx?id=%2Fpersonal%2Fchanaphatb%5Fmitrphol%5Fcom%2FDocuments%2FSOP%20%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%84%E0%B8%9F%E0%B8%9F%E0%B9%89%E0%B8%B2&share=cgoRs7HeGWaBQq4yu3A3mm7uEgUCNiXuZ3Ig8ycq25qQvTjFcA"
+                    target="_blank" rel="noopener noreferrer"
+                    onclick="showNotification('กำลังเปิดโฟลเดอร์ SOP โรงไฟฟ้า บน OneDrive...')"
+                    class="w-full mt-2 bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700 font-medium py-2.5 px-4 rounded-xl text-sm flex items-center justify-center space-x-2 transition-colors">
+                    <span>เปิด OneDrive</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                </a>
+            </div>
+
+            <!-- Card 3: รายงานประจำวัน -->
+            <div class="portal-card bg-white/95 backdrop-blur-md rounded-2xl p-6 border border-white/50 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group"
+                data-category="operation" data-keywords="รายงานประจำวัน log sheet อุณหภูมิ แรงดัน boiler log">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div
+                            class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl font-bold group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-300 shadow-inner">
+                            <i class="fa-solid fa-clipboard-user"></i>
+                        </div>
+                        <span
+                            class="text-xs font-semibold px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full">บันทึกกะ</span>
+                    </div>
+                    <h4 class="text-lg font-bold text-slate-900 mb-2 group-hover:text-emerald-600 transition-colors">
+                        รายงานประจำวัน & Log Sheet</h4>
+                    <p class="text-sm text-slate-500 mb-4 font-light leading-relaxed">บันทึกค่าพารามิเตอร์การเดินเครื่อง
+                        แรงดันไอน้ำ อุณหภูมิ และปริมาณเชื้อเพลิงประจำกะ</p>
+                </div>
+                <a href="#report" onclick="showNotification('เปิดระบบบันทึกรายงานประจำวัน...')"
+                    class="w-full mt-2 bg-slate-100 hover:bg-emerald-600 hover:text-white text-slate-700 font-medium py-2.5 px-4 rounded-xl text-sm flex items-center justify-center space-x-2 transition-colors">
+                    <span>เข้าสู่ระบบ</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                </a>
+            </div>
+
+            <!-- Card 4: สต็อกอะไหล่ -->
+            <div class="portal-card bg-white/95 backdrop-blur-md rounded-2xl p-6 border border-white/50 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group"
+                data-category="sparepart"
+                data-keywords="สต็อกอะไหล่ คลังพัสดุ อะไหล่หม้อไอน้ำ วาล์ว ปะเก็น inventory stock">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div
+                            class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl font-bold group-hover:bg-amber-600 group-hover:text-white transition-colors duration-300 shadow-inner">
+                            <i class="fa-solid fa-boxes-stacked"></i>
+                        </div>
+                        <span
+                            class="text-xs font-semibold px-2.5 py-1 bg-amber-50 text-amber-700 rounded-full">พัสดุ</span>
+                    </div>
+                    <h4 class="text-lg font-bold text-slate-900 mb-2 group-hover:text-amber-600 transition-colors">
+                        คลังพัสดุ & สต็อกอะไหล่</h4>
+                    <p class="text-sm text-slate-500 mb-4 font-light leading-relaxed">เช็กสต็อกอะไหล่สำรอง วาล์ว,
+                        เกจวัดแรงดัน, ปะเก็นทนความร้อน และวัสดุสิ้นเปลืองในแผนก</p>
+                </div>
+                <a href="#stock" onclick="showNotification('เปิดระบบคลังพัสดุและสต็อกอะไหล่...')"
+                    class="w-full mt-2 bg-slate-100 hover:bg-amber-600 hover:text-white text-slate-700 font-medium py-2.5 px-4 rounded-xl text-sm flex items-center justify-center space-x-2 transition-colors">
+                    <span>เข้าสู่ระบบ</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                </a>
+            </div>
+
+            <!-- Card 5: ตารางเวรการปฏิบัติงาน -->
+            <div class="portal-card bg-white/95 backdrop-blur-md rounded-2xl p-6 border border-white/50 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group"
+                data-category="operation" data-keywords="ตารางเวร กะการทำงาน ผู้ปฏิบัติงาน shift schedule">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div
+                            class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl font-bold group-hover:bg-purple-600 group-hover:text-white transition-colors duration-300 shadow-inner">
+                            <i class="fa-solid fa-calendar-alt"></i>
+                        </div>
+                        <span
+                            class="text-xs font-semibold px-2.5 py-1 bg-purple-50 text-purple-700 rounded-full">ตารางเวร</span>
+                    </div>
+                    <h4 class="text-lg font-bold text-slate-900 mb-2 group-hover:text-purple-600 transition-colors">
+                        ตารางเวรผู้ปฏิบัติงาน</h4>
+                    <p class="text-sm text-slate-500 mb-4 font-light leading-relaxed">ตรวจสอบตารางเวรเดินเครื่องกะเช้า,
+                        กะบ่าย, กะดึก และรายชื่อหัวหน้ากะประจำวัน</p>
+                </div>
+                <a href="#schedule" onclick="showNotification('เปิดตารางเวรประจำเดือน...')"
+                    class="w-full mt-2 bg-slate-100 hover:bg-purple-600 hover:text-white text-slate-700 font-medium py-2.5 px-4 rounded-xl text-sm flex items-center justify-center space-x-2 transition-colors">
+                    <span>เข้าสู่ระบบ</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                </a>
+            </div>
+
+            <!-- Card 6: ระบบติดตามเครื่องจักร (Vibration Monitoring) -->
+            <div class="portal-card bg-white/95 backdrop-blur-md rounded-2xl p-6 border border-white/50 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group"
+                data-category="operation"
+                data-keywords="ระบบติดตามเครื่องจักร vibration monitoring sdf fan boiler 11 ความสั่นสะเทือน เครื่องจักร มอเตอร์ machine health">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div
+                            class="w-12 h-12 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-xl font-bold group-hover:bg-cyan-600 group-hover:text-white transition-colors duration-300 shadow-inner">
+                            <i class="fa-solid fa-wave-square"></i>
+                        </div>
+                        <span
+                            class="text-xs font-semibold px-2.5 py-1 bg-cyan-50 text-cyan-700 rounded-full">Vibration</span>
+                    </div>
+                    <h4 class="text-lg font-bold text-slate-900 mb-2 group-hover:text-cyan-600 transition-colors">
+                        ระบบติดตามเครื่องจักร</h4>
+                    <p class="text-sm text-slate-500 mb-4 font-light leading-relaxed">ติดตามค่าความสั่นสะเทือน
+                        (Vibration Monitoring) พัดลม SDF Fan หม้อไอน้ำ Boiler 11 สุขภาพมอเตอร์และตลับลูกปืน</p>
+                </div>
+                <a href="https://vibritionmonitoringsdfboiler11.netlify.app/" target="_blank" rel="noopener noreferrer"
+                    onclick="showNotification('กำลังเปิดระบบติดตามเครื่องจักร (Vibration Monitoring)...')"
+                    class="w-full mt-2 bg-slate-100 hover:bg-cyan-600 hover:text-white text-slate-700 font-medium py-2.5 px-4 rounded-xl text-sm flex items-center justify-center space-x-2 transition-colors">
+                    <span>เข้าสู่ระบบ</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                </a>
+            </div>
+
+            <!-- Card 7: ระบบตรวจติดตาม (Monitoring / PI Vision) -->
+            <div class="portal-card bg-white/95 backdrop-blur-md rounded-2xl p-6 border border-white/50 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group"
+                data-category="operation"
+                data-keywords="monitoring ตรวจสอบ ตรวจวัด ติดตาม pi vision pivision power management พลังงาน scada กราฟ dashboard realtime">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div
+                            class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl font-bold group-hover:bg-rose-600 group-hover:text-white transition-colors duration-300 shadow-inner">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </div>
+                        <span
+                            class="text-xs font-semibold px-2.5 py-1 bg-rose-50 text-rose-700 rounded-full">Monitoring</span>
+                    </div>
+                    <h4 class="text-lg font-bold text-slate-900 mb-2 group-hover:text-rose-600 transition-colors">ระบบ
+                        Monitoring (PI Vision)</h4>
+                    <p class="text-sm text-slate-500 mb-4 font-light leading-relaxed">
+                        ระบบติดตามและแสดงผลข้อมูลการทำงานแบบเรียลไทม์ (PI Vision - MPV Power Management)
+                        ข้อมูลหม้อไอน้ำและกำลังการผลิต</p>
+                </div>
+                <a href="https://piazu.mitrphol.com/PIVision/#/Displays/11022/MPV-Power-Managment" target="_blank"
+                    rel="noopener noreferrer" onclick="showNotification('กำลังเปิดระบบ Monitoring (PI Vision)...')"
+                    class="w-full mt-2 bg-slate-100 hover:bg-rose-600 hover:text-white text-slate-700 font-medium py-2.5 px-4 rounded-xl text-sm flex items-center justify-center space-x-2 transition-colors">
+                    <span>เข้าสู่ระบบ</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                </a>
+            </div>
+
+            <!-- Card 8: ติดต่อแผนก & โทรศัพท์ภายใน -->
+            <div class="portal-card bg-white/95 backdrop-blur-md rounded-2xl p-6 border border-white/50 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group"
+                data-category="operation" data-keywords="ติดต่อ เบอร์โทรศัพท์ ภายใน หัวหน้าแผนก contact directory">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div
+                            class="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-xl font-bold group-hover:bg-teal-600 group-hover:text-white transition-colors duration-300 shadow-inner">
+                            <i class="fa-solid fa-address-book"></i>
+                        </div>
+                        <span
+                            class="text-xs font-semibold px-2.5 py-1 bg-teal-50 text-teal-700 rounded-full">Directory</span>
+                    </div>
+                    <h4 class="text-lg font-bold text-slate-900 mb-2 group-hover:text-teal-600 transition-colors">
+                        สมุดโทรศัพท์ & ติดต่อแผนก</h4>
+                    <p class="text-sm text-slate-500 mb-4 font-light leading-relaxed">เบอร์โทรศัพท์ภายในของห้องควบคุม,
+                        หัวหน้าแผนก, วิศวกร และทีมช่างประจำกะทั้งหมด</p>
+                </div>
+                <a href="#contact" onclick="openModal('contactModal')"
+                    class="w-full mt-2 bg-slate-100 hover:bg-teal-600 hover:text-white text-slate-700 font-medium py-2.5 px-4 rounded-xl text-sm flex items-center justify-center space-x-2 transition-colors">
+                    <span>เข้าสู่ระบบ</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                </a>
+            </div>
+
+        </div>
+
+        <!-- No search results message -->
+        <div id="noResults" class="hidden text-center py-16">
+            <div class="text-4xl text-slate-300 mb-3"><i class="fa-solid fa-folder-open"></i></div>
+            <p class="text-slate-600 font-medium text-lg">ไม่พบระบบงานหรือลิงก์ที่คุณค้นหา</p>
+            <p class="text-slate-400 text-sm mt-1">ลองเปลี่ยนคำค้นหา หรือเลือกหมวดหมู่ใหม่อีกครั้ง</p>
+        </div>
+    </main>
+
+    <!-- Machine Inspection Dashboard Live Section (Replaces Power BI) -->
+    <section id="inspection-dashboard-section"
+        class="relative w-full bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 border-t border-slate-800">
+        <!-- Section Header -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-6">
+            <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-xl sm:text-2xl font-bold text-white flex items-center">
+                        <span
+                            class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg mr-3 shrink-0">
+                            <i class="fa-solid fa-clipboard-check"></i>
+                        </span>
+                        Dashboard ตรวจเช็คเครื่องจักร Boiler &amp; TG
+                    </h3>
+                    <p id="inspUpdatedText"
+                        class="text-xs sm:text-sm text-slate-400 mt-1 ml-[52px] flex items-center gap-2">
+                        <span id="inspStatusDot"
+                            class="w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block"></span>
+                        <span>กำลังโหลดข้อมูลล่าสุดจาก Google Sheet…</span>
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5 ml-[52px] lg:ml-0">
+                    <select id="inspPeriodSelect" aria-label="ช่วงวันที่ถือว่าตรวจแล้ว"
+                        class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 px-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 transition cursor-pointer">
+                        <option value="7">รอบ 7 วัน</option>
+                        <option value="14">รอบ 14 วัน</option>
+                        <option value="30">รอบ 30 วัน</option>
+                    </select>
+                    <button onclick="loadInspectionDashboard()" type="button"
+                        class="flex items-center space-x-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-4 py-2.5 rounded-xl text-sm font-medium transition shadow-sm">
+                        <i id="inspRefreshIcon" class="fa-solid fa-rotate-right"></i>
+                        <span>รีเฟรช</span>
+                    </button>
+                    <a href="https://chanaphat33302.github.io/inspectionbltg/dashboard.html" target="_blank"
+                        rel="noopener noreferrer"
+                        onclick="showNotification('กำลังเปิด Dashboard ตรวจเช็คเครื่องจักร Boiler & TG...')"
+                        class="flex items-center space-x-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition shadow-lg shadow-emerald-600/25">
+                        <span>เข้าเว็บ Dashboard</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clickable Live Dashboard Box -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+            <div id="inspClickableBox" onclick="openInspectionDashboardUrl()" role="link" tabindex="0"
+                title="คลิกเพื่อเปิดเว็บ Dashboard ตรวจเช็คเครื่องจักร Boiler & TG"
+                class="insp-clickable-grid cursor-pointer group space-y-4">
+
+                <!-- KPI Strip (Synced with latest dashboard.html) -->
+                <div id="inspKpisContainer" class="insp-kpis"></div>
+
+                <!-- Current Shift Schedule Strip (Synced with latest dashboard.html ฤดูหีบ 2569/70) -->
+                <div id="inspSchedNowContainer"></div>
+
+                <!-- 2-Card Row: สถานะตามระบบ & ต้องติดตาม -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <!-- Left Card: สถานะตามระบบ -->
+                    <div class="insp-card flex flex-col">
+                        <div class="flex items-baseline justify-between flex-wrap gap-2 mb-3">
+                            <h4 class="text-base font-bold text-slate-900">สถานะตามระบบ</h4>
+                            <span class="text-xs text-slate-500">จำนวนเครื่อง (สถานะล่าสุด)</span>
+                        </div>
+                        <div id="inspChartError"
+                            class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-800 p-4 text-sm"></div>
+                        <div class="relative h-[280px] sm:h-[320px] w-full flex-1">
+                            <div id="inspChartLoading"
+                                class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-sm gap-2">
+                                <i class="fa-solid fa-circle-notch fa-spin text-2xl text-emerald-600"></i>
+                                <span>กำลังโหลดกราฟสถานะเครื่องจักร…</span>
+                            </div>
+                            <canvas id="inspSysChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Right Card: ต้องติดตาม -->
+                    <div class="insp-card flex flex-col">
+                        <div class="flex items-baseline justify-between flex-wrap gap-2 mb-3">
+                            <h4 class="text-base font-bold text-slate-900">ต้องติดตาม</h4>
+                            <span id="inspAlertSubtitle" class="text-xs text-slate-500">กำลังโหลด…</span>
+                        </div>
+                        <div id="inspAlertsContainer" class="insp-table-scroll flex-1">
+                            <div class="flex flex-col items-center justify-center py-14 text-slate-400 text-sm gap-2">
+                                <i class="fa-solid fa-circle-notch fa-spin text-2xl text-emerald-600"></i>
+                                <span>กำลังโหลดรายการที่ต้องติดตาม…</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Click Hint Bar -->
+                <div
+                    class="flex items-center justify-end text-xs text-slate-400 group-hover:text-emerald-400 transition-colors">
+                    <span class="inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
+                        <span>คลิกที่กล่องข้อมูลด้านบนเพื่อเปิดเว็บ Dashboard ตรวจเช็คเครื่องจักร Boiler &amp; TG เต็มรูปแบบ</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 text-slate-400 py-6 text-center text-xs border-t border-slate-900">
+        <p>© 2026 แผนกบำรุงรักษาหม้อไอน้ำ / TG (Steam Boiler & Turbine Generator Maintenance Dept.) |
+            พัฒนาสำหรับเป็นศูนย์รวมเว็บเพจภายในแผนก</p>
+    </footer>
+
+    <!-- Contact Modal -->
+    <div id="contactModal"
+        class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+            <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+                <h4 class="text-lg font-bold text-slate-900 flex items-center">
+                    <i class="fa-solid fa-phone-volume text-blue-600 mr-2"></i> ติดต่อฉุกเฉิน & ภายใน
+                </h4>
+                <button onclick="closeModal('contactModal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-sm">
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-slate-800">ห้องควบคุมหลัก (Control Room)</p>
+                        <p class="text-xs text-slate-500">ติดต่อกะเดินเครื่อง 24 ชม.</p>
+                    </div>
+                    <span class="font-mono bg-blue-100 text-blue-700 px-2.5 py-1 rounded-lg font-bold text-xs">Ext.
+                        1201</span>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-slate-800">หัวหน้าแผนก</p>
+                        <p class="text-xs text-slate-500">คุณณภัทร ไชยโก</p>
+                    </div>
+                    <span class="font-mono bg-blue-100 text-blue-700 px-2.5 py-1 rounded-lg font-bold text-xs">Tel.
+                        080-961-9822</span>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-slate-800">วิศวกรหม้อไอน้ำ</p>
+                        <p class="text-xs text-slate-500">คุณกรวุฒิ บุษราคัม</p>
+                    </div>
+                    <span class="font-mono bg-blue-100 text-blue-700 px-2.5 py-1 rounded-lg font-bold text-xs">Tel.
+                        083-599-3078</span>
+                </div>
+            </div>
+            <div class="mt-6">
+                <button onclick="closeModal('contactModal')"
+                    class="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 rounded-xl text-sm transition">
+                    ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast Box -->
+    <div id="toast"
+        class="fixed bottom-6 right-6 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl z-50 transform translate-y-24 opacity-0 transition-all duration-300 flex items-center space-x-3 border border-slate-700 text-sm">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+        <span id="toastMessage">แจ้งเตือนสำเร็จ</span>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Search & Filter Cards Logic
+        function filterCards() {
+            const input = document.getElementById('searchInput').value.toLowerCase();
+            const cards = document.querySelectorAll('.portal-card');
+            let hasVisibleCards = false;
+
+            cards.forEach(card => {
+                const keywords = card.getAttribute('data-keywords').toLowerCase();
+                const title = card.querySelector('h4').innerText.toLowerCase();
+                const desc = card.querySelector('p').innerText.toLowerCase();
+
+                if (keywords.includes(input) || title.includes(input) || desc.includes(input)) {
+                    card.style.display = 'flex';
+                    hasVisibleCards = true;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            const noResults = document.getElementById('noResults');
+            if (hasVisibleCards) {
+                noResults.classList.add('hidden');
+            } else {
+                noResults.classList.remove('hidden');
+            }
+        }
+
+        // Category Filter Buttons
+        function filterCategory(category) {
+            const cards = document.querySelectorAll('.portal-card');
+            const buttons = document.querySelectorAll('.cat-btn');
+
+            buttons.forEach(btn => {
+                btn.className = 'cat-btn px-4 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-medium transition border border-slate-700/80 backdrop-blur-md';
+            });
+            event.target.className = 'cat-btn px-4 py-2 rounded-xl bg-blue-600 text-white font-medium transition shadow-lg shadow-blue-600/30';
+
+            let hasVisibleCards = false;
+            cards.forEach(card => {
+                if (category === 'all' || card.getAttribute('data-category') === category) {
+                    card.style.display = 'flex';
+                    hasVisibleCards = true;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            const noResults = document.getElementById('noResults');
+            if (hasVisibleCards) {
+                noResults.classList.add('hidden');
+            } else {
+                noResults.classList.remove('hidden');
+            }
+        }
+
+        // Modal Controls
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // Toast Notification
+        function showNotification(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').innerText = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        // Keyboard Shortcut Ctrl+K for search
+        document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                document.getElementById('searchInput').focus();
+            }
+            // ESC to close modals
+            if (e.key === 'Escape') {
+                closeModal('contactModal');
+            }
+        });
+
+        // ========== Machine Inspection Dashboard Widget (Synced with latest dashboard.html) ==========
+        const INSPECTION_DASHBOARD_URL = 'https://chanaphat33302.github.io/inspectionbltg/dashboard.html';
+
+        const INSP_CONFIG = {
+            APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzX7xFtp486HDRXslaTgIFe0mJIGhiIG0djp0QrMJJTtfAho6vDLvzLXGbYtO5WpdzF/exec',
+            TOKEN: '2026'
+        };
+
+        const INSP_SYSTEMS = [
+            { id: 'belt', name: 'Belt Conveyor' },
+            { id: 'slat', name: 'Slat Conveyor' },
+            { id: 'fan', name: 'Fan System' },
+            { id: 'bfp', name: 'Boiler Feed Pump' },
+            { id: 'bgfd', name: 'Bagasses Feeder' },
+            { id: 'pump', name: 'Pump List' },
+            { id: 'cooling', name: 'Cooling Tower' },
+            { id: 'stoker', name: 'Travelling Grate Stoker' },
+            { id: 'aircomp', name: 'Air Compressor & Dryer' }
+        ];
+
+        const INSP_MACHINES = (() => {
+            const list = [];
+            const add = (systemId, zone, name) => {
+                list.push({ id: `${systemId}__${zone}__${name}`.replace(/\s+/g, '_'), systemId, zone, name });
+            };
+            ['BC-03', 'BC-05', 'BC-06', 'BC-07', 'BC-09/0', 'BC-09/1', 'BC-10', 'BC-11/0',
+                'BC-12/3', 'BC-12/4', 'BC-13', 'BC-14', 'BC-15/0', 'BC-15/1', 'BC-15/2', 'BC-15/3',
+                'BC-16', 'BC-17', 'BC-18', 'BC-19', 'BC-24', 'BC-25', 'หน้าเตา BL21',
+                'A-1', 'A-2', 'A-3', 'A-4', 'A-5'
+            ].forEach(n => add('belt', n.startsWith('A-') ? 'Ash Line' : (n.includes('BL21') ? 'BL21' : 'Main Line'), n));
+
+            ['SC-01', 'SC-02', 'SC-04', 'SC-08', 'SC-11/1', 'SC-12/0', 'หน้าเตา BL11', 'หน้าเตา BL12',
+                'หน้าเตา BL31', 'หน้าเตา BL32', 'หน้าเตา BL33'
+            ].forEach(n => add('slat', n.includes('หน้าเตา') ? n.replace('หน้าเตา ', '') : 'Main Slat', n));
+
+            [['BL11', 'SA Fan'], ['BL11', 'SPD Fan'], ['BL11', 'FD Fan No.1'], ['BL11', 'FD Fan No.2'], ['BL11', 'ID Fan'],
+            ['BL12', 'SA Fan'], ['BL12', 'SPD Fan'], ['BL12', 'FD Fan No.1'], ['BL12', 'FD Fan No.2'], ['BL12', 'ID Fan'],
+            ['BL21', 'SA Fan'], ['BL21', 'FD Fan'], ['BL21', 'ID Fan'],
+            ['BL31', 'SA Fan'], ['BL31', 'SPD Fan'], ['BL31', 'FD Fan No.1'], ['BL31', 'FD Fan No.2'], ['BL31', 'ID Fan'],
+            ['BL32', 'SA Fan'], ['BL32', 'SPD Fan'], ['BL32', 'FD Fan No.1'], ['BL32', 'ID Fan'],
+            ['BL33', 'SA Fan'], ['BL33', 'SPD Fan'], ['BL33', 'FD Fan No.1'], ['BL33', 'ID Fan']
+            ].forEach(([z, n]) => add('fan', z, `${z} ${n}`));
+
+            [['20Bar', 5], ['30Bar', 5], ['40BarBL11', 2], ['40BarBL12', 2], ['70Bar', 3]].forEach(([z, c]) => {
+                for (let i = 1; i <= c; i++) add('bfp', z, `${z} BFPNo.${i}`);
+            });
+
+            [['BL11', 6], ['BL12', 6], ['BL21', 4], ['BL31', 8], ['BL32', 4], ['BL33', 4]].forEach(([z, c]) => {
+                for (let i = 1; i <= c; i++) add('bgfd', z, `${z} BGF_No.${i}`);
+            });
+
+            [['LiftPump', 'Deaerator lift pump 20-30k No.1'], ['LiftPump', 'Deaerator lift pump 20-30k No.2'],
+            ['LiftPump', 'Deaerator lift pump 40k No.1'], ['LiftPump', 'Deaerator lift pump 40k No.2'], ['LiftPump', 'Deaerator lift pump 40k No.3'],
+            ['LiftPump', 'ปั๊มน้ำขี้เถ้า wet scrubber No.1 (BL11)'], ['LiftPump', 'ปั๊มน้ำขี้เถ้า wet scrubber No.2 (BL11)'],
+            ['LiftPump', 'ปั๊มน้ำขี้เถ้า wet scrubber No.1 (BL12)'], ['LiftPump', 'ปั๊มน้ำขี้เถ้า wet scrubber No.2 (BL12)'],
+            ['AshPump', 'ปั๊มน้ำขี้เถ้า No.1'], ['AshPump', 'ปั๊มน้ำขี้เถ้า No.2'], ['AshPump', 'ปั๊มน้ำขี้เถ้า No.3'],
+            ['AshPump', 'ปั๊มน้ำขี้เถ้าขึ้นถังสูง No.6'],
+            ['Ashบ่อเก่า', 'ปั๊มจุ่มบ่อ Sump No.1'], ['Ashบ่อเก่า', 'ปั๊มจุ่มบ่อ Sump No.2'], ['Ashบ่อเก่า', 'ปั๊มจุ่มบ่อ Sump No.3'],
+            ['Ashบ่อเล็ก', 'ปั๊มจุ่มบ่อ Sump No.1'], ['Ashบ่อเล็ก', 'ปั๊มจุ่มบ่อ Sump No.2'],
+            ['Ashบ่อใหม่', 'ปั๊มจุ่มบ่อ Sump No.1'], ['Ashบ่อใหม่', 'ปั๊มจุ่มบ่อ Sump No.2'], ['Ashบ่อใหม่', 'ปั๊มจุ่มบ่อ Sump No.4'],
+            ['WaterPlant', 'ปั๊มน้ำร้อน Impure No.1'], ['WaterPlant', 'ปั๊มน้ำเข้าถังทราย No.1'],
+            ['WaterPlant', 'ปั๊มน้ำ RO Water Supply No.1'], ['WaterPlant', 'ปั๊มน้ำ Demin No.1'],
+            ['WaterPlant', 'ปั๊มดับเพลิงมอเตอร์ไฟฟ้า ระบบน้ำ'],
+            ['Cooling Block1,3', 'ปั๊มน้ำ Cooling IDF Block 1,3'], ['Cooling Block1,3', 'ปั๊มน้ำ Cooling TG No.1'],
+            ['Cooling Block1,3', 'ปั๊มน้ำ Cooling TG No.3'], ['Cooling Block1,3', 'ปั๊มน้ำ Cooling TG No.4 24MW'],
+            ['Block2', 'Main Cooling Pump No.1'], ['Block2', 'Main Cooling Pump No.2'], ['Block2', 'Main Cooling Pump No.3'],
+            ['Block2', 'Auxilary Pump No.1'], ['Block2', 'Steam transformer No.2'],
+            ['Block2', 'Condensate ใต้ TG block2 No.2'], ['Block2', 'Slurry Pumps No.1'], ['Block2', 'Sluicing Pumps No.1'],
+            ['Pump Zoneนอก', 'ปั๊มบ่อ P9 No.1'], ['Pump Zoneนอก', 'ปั๊มบ่อ P9 No.2'], ['Pump Zoneนอก', 'ปั๊มบ่อ P9 No.3'],
+            ['Pump Zoneนอก', 'ปั๊มน้ำบ่อ S สิง No.1'], ['Pump Zoneนอก', 'ปั๊มดับเพลิงลานใบอ้อย'], ['Pump Zoneนอก', 'ปั๊มน้ำรอบกองชานอ้อย No.1']
+            ].forEach(([z, n]) => add('pump', z, n));
+
+            [['Block 2', 'Cooling Tower No.1'], ['Block 2', 'Cooling Tower No.2'], ['Block 2', 'Cooling Tower No.3'],
+            ['Block1,3', 'Cooling Tower TG 10MW']].forEach(([z, n]) => add('cooling', z, n));
+
+            [['Block 1', 'BL11 Stoker L'], ['Block 1', 'BL11 Stoker R'], ['Block 1', 'BL12 Stoker L'], ['Block 1', 'BL12 Stoker R'],
+            ['Block 2', 'BL21 Stoker L'], ['Block 2', 'BL21 Stoker R'], ['Block 3', 'BL31 Stoker L'], ['Block 3', 'BL31 Stoker R']
+            ].forEach(([z, n]) => add('stoker', z, n));
+
+            ['Sullair No.1', 'Sullair No.2', 'Sullair No.3', 'Sullair No.4', 'Air Dryer No.1', 'Air Dryer No.2']
+                .forEach(n => add('aircomp', 'Air Plant', n));
+
+            return list;
+        })();
+
+        const INSP_MACHINE_BY_CODE = (() => {
+            const map = {};
+            INSP_MACHINES.forEach(m => { map[m.name.toUpperCase().replace(/[\s-]+/g, '')] = m; });
+            return map;
+        })();
+
+        // Weekly schedule (ฤดูหีบ 2569/70 — synced with latest dashboard.html)
+        const INSP_SHIFTS = [
+            { key: 'm', icon: '☀️', name: 'กะเช้า', time: '08.00–16.00 น.' },
+            { key: 'a', icon: '🌤', name: 'กะบ่าย', time: '16.00–00.00 น.' },
+            { key: 'n', icon: '🌙', name: 'กะดึก', time: '00.00–08.00 น.' }
+        ];
+        const INSP_WEEKLY_SCHEDULE = [
+            { dow: 1, day: 'จันทร์',
+              m: ['A1', 'A2', 'A3', 'A4', 'A5', 'SC11/0', 'SC11/1', 'BC12/0', 'BC12/3', 'BC12/4'],
+              a: ['ปั๊มระบบน้ำ', 'ปั๊มโซนนอก'],
+              n: ['ระบบพัดลม', 'ปั๊มลม'] },
+            { dow: 2, day: 'อังคาร',
+              m: ['BC14', 'BC15/0', 'BC15/1', 'BC15/2', 'BC24'],
+              a: ['ปั๊ม Block 2', 'ปั๊มระบบขี้เถ้า'],
+              n: ['ระบบ Boiler Feed Pump', 'Stoker'] },
+            { dow: 3, day: 'พุธ',
+              m: ['BC16', 'BC17', 'BC18', 'ใบปาดหน้าเตา', 'Air compressor'],
+              a: ['SC01', 'SC02', 'BC03', 'BC04', 'BC05', 'BC06', 'BC07', 'SC08', 'BC09/0', 'BC09/1', 'BC10', 'BC13'],
+              n: ['ระบบ Bagasse Feeder', 'Modulate Air Damper'] },
+            { dow: 4, day: 'พฤหัสบดี', allDay: '🧹 ทำความสะอาดบริเวณรอบแผนก จัดเก็บเครื่องมืออุปกรณ์' },
+            { dow: 5, day: 'ศุกร์' },
+            { dow: 6, day: 'เสาร์' },
+            { dow: 0, day: 'อาทิตย์' }
+        ];
+
+        const INSP_LV_TH = { fault: 'ขัดข้อง (F)', critical: 'วิกฤต', warning: 'เฝ้าระวัง', normal: 'ปกติ', standby: 'หยุดรอ (S)', none: 'ยังไม่เคยตรวจ' };
+        const INSP_LV_RANK = { fault: 4, critical: 3, warning: 2, normal: 1, standby: 0, none: -1 };
+        const INSP_LV_COLOR = { fault: '#881337', critical: '#e11d48', warning: '#d97706', normal: '#059669', standby: '#64748b', none: '#cbd5e1' };
+
+        const inspState = { period: 7, records: [], latest: {}, chart: null, error: '' };
+
+        const inspEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const inspYmd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const inspParseYmd = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+        const inspDaysAgo = s => (!s || !String(s).includes('-')) ? 9999 : Math.round((inspParseYmd(inspYmd(new Date())) - inspParseYmd(s)) / 86400000);
+        const inspThDate = s => (!s || !String(s).includes('-')) ? '-' : inspParseYmd(s).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+        const inspThTime = ms => ms ? new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : '';
+        const inspAgo = n => n <= 0 ? 'วันนี้' : n + ' วันที่แล้ว';
+        const inspDriveId = url => (String(url).match(/\/d\/([\w-]+)/) || [])[1];
+        const inspThumbs = urls => (urls || []).map(inspDriveId).filter(Boolean).map(id =>
+            `<img loading="lazy" src="https://drive.google.com/thumbnail?id=${id}&sz=w160" alt="รูป">`
+        ).join('');
+        const inspGetSystem = id => INSP_SYSTEMS.find(s => s.id === id) || { id, name: id };
+        const inspLatestOf = id => inspState.latest[id] || null;
+        const inspLevelFor = id => inspLatestOf(id)?.level || 'none';
+        const inspIsStale = id => { const r = inspLatestOf(id); return !r || inspDaysAgo(r.date) > inspState.period; };
+        const inspCurrentShiftKey = () => { const h = new Date().getHours(); return h >= 8 && h < 16 ? 'm' : h >= 16 ? 'a' : 'n'; };
+
+        function openInspectionDashboardUrl() {
+            showNotification('กำลังเปิด Dashboard ตรวจเช็คเครื่องจักร Boiler & TG...');
+            window.open(INSPECTION_DASHBOARD_URL, '_blank', 'noopener,noreferrer');
+        }
+
+        function renderInspSchedNow() {
+            const box = document.getElementById('inspSchedNowContainer');
+            if (!box) return;
+            const todayDow = new Date().getDay();
+            const activeSh = inspCurrentShiftKey();
+            const todayRow = INSP_WEEKLY_SCHEDULE.find(d => d.dow === todayDow);
+            const shiftInfo = INSP_SHIFTS.find(s => s.key === activeSh);
+            const nowItems = todayRow?.allDay ? [todayRow.allDay] : (todayRow?.[activeSh] || []);
+
+            const chipHtml = label => {
+                const m = INSP_MACHINE_BY_CODE[label.toUpperCase().replace(/[\s-]+/g, '')];
+                if (m) {
+                    const lv = inspLevelFor(m.id);
+                    const stCls = lv === 'normal' ? 'ok' : lv === 'warning' ? 'warn' : (lv === 'critical' || lv === 'fault') ? 'crit' : lv === 'standby' ? 'stby' : 'none';
+                    return `<span class="insp-sch-chip"><i class="st ${stCls}"></i>${inspEsc(label)}</span>`;
+                }
+                return `<span class="insp-sch-chip">${inspEsc(label)}</span>`;
+            };
+
+            box.innerHTML = `<div class="insp-sched-now">
+                <span class="inline-flex items-center gap-2 font-bold text-slate-900">
+                    <i class="dot"></i>
+                    <span>📅 รอบตรวจตอนนี้: วัน${todayRow.day} · ${shiftInfo.icon} ${shiftInfo.name}</span>
+                    <span class="font-mono text-xs font-medium text-slate-500">(${shiftInfo.time})</span>
+                </span>
+                <div class="insp-sch-chips">
+                    ${nowItems.length
+                        ? (todayRow.allDay ? `<b class="text-amber-800">${inspEsc(todayRow.allDay)}</b>` : nowItems.map(chipHtml).join(''))
+                        : '<span class="text-slate-500 text-xs">ไม่มีรอบตรวจหลักในกะนี้</span>'}
+                </div>
+            </div>`;
+        }
+
+        async function loadInspectionDashboard() {
+            inspState.error = '';
+            const statusText = document.getElementById('inspUpdatedText');
+            const refreshIcon = document.getElementById('inspRefreshIcon');
+            if (refreshIcon) refreshIcon.classList.add('fa-spin');
+            if (statusText) {
+                statusText.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block"></span><span>กำลังโหลดข้อมูลล่าสุดจาก Google Sheet…</span>';
+            }
+            try {
+                const res = await fetch(`${INSP_CONFIG.APPS_SCRIPT_URL}?action=data&days=180&token=${encodeURIComponent(INSP_CONFIG.TOKEN)}`);
+                let j;
+                try { j = await res.json(); } catch { throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง'); }
+                if (!j.ok) throw new Error(j.error === 'unauthorized' ? 'TOKEN ไม่ตรงกับ Code.gs' : (j.error || 'โหลดไม่สำเร็จ'));
+                if (!Array.isArray(j.inspections)) throw new Error('รูปแบบข้อมูลไม่ถูกต้อง');
+                inspState.records = j.inspections;
+
+                // Index latest inspection per machine (same rule as dashboard.html)
+                const byMachine = {};
+                inspState.latest = {};
+                inspState.records.forEach(r => (byMachine[r.machineId] ||= []).push(r));
+                Object.entries(byMachine).forEach(([id, arr]) => {
+                    arr.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.receivedAt || 0) - (b.receivedAt || 0));
+                    inspState.latest[id] = arr[arr.length - 1];
+                });
+
+                const fresh = INSP_MACHINES.filter(m => !inspIsStale(m.id)).length;
+                const timeStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+                if (statusText) {
+                    statusText.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span><span>อัปเดต ${timeStr} · ${inspState.records.length} รายการตรวจ · ตรวจแล้ว ${fresh}/${INSP_MACHINES.length} เครื่อง</span>`;
+                }
+            } catch (e) {
+                inspState.error = e.message || 'ไม่สามารถเชื่อมต่อข้อมูลได้';
+                if (statusText) {
+                    statusText.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span><span>โหลดข้อมูลไม่สำเร็จ</span>';
+                }
+            } finally {
+                if (refreshIcon) refreshIcon.classList.remove('fa-spin');
+                renderInspectionDashboard();
+            }
+        }
+
+        function renderInspectionDashboard() {
+            const loadingEl = document.getElementById('inspChartLoading');
+            const errEl = document.getElementById('inspChartError');
+            const kpisEl = document.getElementById('inspKpisContainer');
+            const alertsContainer = document.getElementById('inspAlertsContainer');
+            const alertSubtitle = document.getElementById('inspAlertSubtitle');
+
+            if (loadingEl) loadingEl.classList.add('hidden');
+            renderInspSchedNow();
+
+            if (inspState.error) {
+                if (inspState.chart) { inspState.chart.destroy(); inspState.chart = null; }
+                if (kpisEl) kpisEl.innerHTML = '';
+                if (errEl) {
+                    errEl.classList.remove('hidden');
+                    errEl.innerHTML = `<b>โหลดข้อมูลไม่สำเร็จ:</b> ${inspEsc(inspState.error)} <button type="button" onclick="event.stopPropagation(); loadInspectionDashboard();" class="ml-2 underline font-semibold">ลองใหม่</button>`;
+                }
+                if (alertSubtitle) alertSubtitle.textContent = 'ไม่สามารถโหลดข้อมูลได้';
+                if (alertsContainer) {
+                    alertsContainer.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">ไม่สามารถดึงรายการที่ต้องติดตามได้ในขณะนี้</div>`;
+                }
+                return;
+            }
+
+            if (errEl) errEl.classList.add('hidden');
+
+            // 0. Render KPI Strip (same logic as dashboard.html)
+            const counts = { fault: 0, critical: 0, warning: 0, normal: 0, standby: 0, none: 0 };
+            let fresh = 0;
+            INSP_MACHINES.forEach(m => { counts[inspLevelFor(m.id)]++; if (!inspIsStale(m.id)) fresh++; });
+            const total = INSP_MACHINES.length, staleN = total - fresh, pct = Math.round(fresh / total * 100);
+            const kpiCard = (cls, n, t, s = '', extra = '') =>
+                `<div class="insp-kpi ${cls}"><div class="n">${n}</div><div class="t">${t}</div><div class="s">${s}</div>${extra}</div>`;
+            if (kpisEl) {
+                kpisEl.innerHTML = `
+                    ${kpiCard('cover', `${fresh}<span class="text-sm text-slate-400 font-semibold">/${total}</span>`, `ตรวจแล้วในรอบ ${inspState.period} วัน`, `${pct}% ของเครื่องทั้งหมด`, `<div class="insp-prog"><i style="width:${pct}%"></i></div>`)}
+                    ${kpiCard('normal', counts.normal, 'ปกติ', 'สถานะล่าสุด')}
+                    ${kpiCard('warning', counts.warning, 'เฝ้าระวัง', 'สถานะล่าสุด')}
+                    ${kpiCard('critical', counts.critical, 'วิกฤต', 'สถานะล่าสุด')}
+                    ${kpiCard('fault', counts.fault, 'ขัดข้อง (F)', 'สถานะล่าสุด')}
+                    ${kpiCard('standby', counts.standby, 'หยุดรอ (S)', 'สถานะล่าสุด')}
+                    ${kpiCard('stale', staleN, 'ค้างตรวจ', `ยังไม่เคยตรวจ ${counts.none}`)}
+                `;
+            }
+
+            // 1. Draw Horizontal Stacked Bar Chart ("สถานะตามระบบ")
+            if (inspState.chart) { inspState.chart.destroy(); inspState.chart = null; }
+            const mobile = window.innerWidth < 640;
+            const labels = INSP_SYSTEMS.map(s => {
+                const ms = INSP_MACHINES.filter(m => m.systemId === s.id);
+                return `${s.name} (${ms.filter(m => !inspIsStale(m.id)).length}/${ms.length})`;
+            });
+            const order = ['normal', 'warning', 'critical', 'fault', 'standby', 'none'];
+            if (typeof Chart !== 'undefined') {
+                Chart.defaults.font.family = "'Prompt', sans-serif";
+                inspState.chart = new Chart(document.getElementById('inspSysChart'), {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: order.map(l => ({
+                            label: INSP_LV_TH[l],
+                            backgroundColor: INSP_LV_COLOR[l],
+                            data: INSP_SYSTEMS.map(s => INSP_MACHINES.filter(m => m.systemId === s.id && inspLevelFor(m.id) === l).length)
+                        }))
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { stacked: true, ticks: { precision: 0, font: { size: mobile ? 10 : 12 } } },
+                            y: { stacked: true, ticks: { font: { size: mobile ? 10 : 12 } } }
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                onClick: () => {},
+                                labels: { boxWidth: 10, padding: 10, font: { size: mobile ? 11 : 12 } }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // 2. Render "ต้องติดตาม" Table (with date + time HH:MM น. synced with latest dashboard.html)
+            const alerts = INSP_MACHINES
+                .filter(m => ['fault', 'critical', 'warning'].includes(inspLevelFor(m.id)))
+                .sort((a, b) => INSP_LV_RANK[inspLevelFor(b.id)] - INSP_LV_RANK[inspLevelFor(a.id)] || String(inspLatestOf(b.id).date).localeCompare(String(inspLatestOf(a.id).date)));
+
+            if (alertSubtitle) {
+                alertSubtitle.textContent = `${alerts.length} เครื่อง · แตะเพื่อดูแนวโน้ม`;
+            }
+
+            if (alertsContainer) {
+                if (alerts.length) {
+                    alertsContainer.innerHTML = `<table class="insp-rtable">
+                        <thead><tr><th>เครื่อง</th><th>สถานะ</th><th>รายการผิดปกติ</th><th>ตรวจเมื่อ</th></tr></thead>
+                        <tbody>
+                            ${alerts.map(m => {
+                                const r = inspLatestOf(m.id);
+                                const lv = r.level;
+                                return `<tr>
+                                    <td class="cell-head"><div><b class="text-slate-900">${inspEsc(m.name)}</b><br><span class="text-slate-500 text-xs">${inspEsc(inspGetSystem(m.systemId).name)}</span></div></td>
+                                    <td data-lbl="สถานะ"><span class="insp-badge ${lv}">${INSP_LV_TH[lv] || inspEsc(lv)}</span></td>
+                                    <td class="cell-full" data-lbl="รายละเอียด"><div>${inspEsc(r.issues || '-')}${r.remark ? `<br><span class="text-slate-500 text-xs">📝 ${inspEsc(r.remark)}</span>` : ''}${r.photos?.length ? `<div class="insp-thumbs">${inspThumbs(r.photos)}</div>` : ''}</div></td>
+                                    <td class="col-when" data-lbl="ตรวจเมื่อ"><div>${inspThDate(r.date)}${r.receivedAt ? ` <span class="font-mono text-xs">${inspThTime(r.receivedAt)}</span>` : ''}<br><span class="text-slate-500 text-[11.5px]">${inspEsc(r.inspector)} · ${inspAgo(inspDaysAgo(r.date))}</span></div></td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>`;
+                } else {
+                    alertsContainer.innerHTML = `<div class="text-center py-14 text-slate-500 text-sm">🎉 ไม่มีเครื่องที่ต้องติดตาม</div>`;
+                }
+            }
+        }
+
+        // Bind events for Machine Inspection Dashboard Widget
+        (function initInspectionWidget() {
+            const periodSel = document.getElementById('inspPeriodSelect');
+            if (periodSel) {
+                periodSel.addEventListener('change', function (e) {
+                    inspState.period = Number(e.target.value) || 7;
+                    const fresh = INSP_MACHINES.filter(m => !inspIsStale(m.id)).length;
+                    const statusText = document.getElementById('inspUpdatedText');
+                    if (statusText && !inspState.error) {
+                        const timeStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+                        statusText.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span><span>อัปเดต ${timeStr} · ${inspState.records.length} รายการตรวจ · ตรวจแล้ว ${fresh}/${INSP_MACHINES.length} เครื่อง</span>`;
+                    }
+                    renderInspectionDashboard();
+                });
+            }
+
+            const clickableBox = document.getElementById('inspClickableBox');
+            if (clickableBox) {
+                clickableBox.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openInspectionDashboardUrl();
+                    }
+                });
+            }
+
+            loadInspectionDashboard();
+            setInterval(loadInspectionDashboard, 5 * 60 * 1000);
+        })();
+    </script>
+</body>
+
+</html>
